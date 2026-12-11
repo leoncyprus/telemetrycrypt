@@ -49,3 +49,7 @@ Errors: `InvalidPacket` (tampered or wrong key), `ReplayDetected`, `UnknownKey`,
 
     pip install .[test]
     pytest
+
+## License
+
+MIT, see LICENSE.
