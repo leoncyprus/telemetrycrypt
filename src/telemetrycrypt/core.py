@@ -178,6 +178,21 @@ class Receiver:
         self._max_sessions = max_sessions
         self._lock = threading.Lock()
 
+    def add_key(self, key_id: int, master_key: bytes) -> None:
+        """Yeni bir ana anahtar ekler (ör. el sıkışma sonrası oturum anahtarı)."""
+        _check_master(master_key)
+        with self._lock:
+            self._keys[int(key_id)] = bytes(master_key)
+
+    def remove_key(self, key_id: int) -> None:
+        """Anahtarı bellekten kaldırır; bu anahtarla gelen paketler artık UnknownKey olur."""
+        with self._lock:
+            self._keys.pop(int(key_id), None)
+
+    def has_key(self, key_id: int) -> bool:
+        with self._lock:
+            return int(key_id) in self._keys
+
     def decrypt(self, packet: bytes, associated_data: bytes = b"") -> Decrypted:
         try:
             magic, key_id, dev_len = _HEADER_FIXED.unpack_from(packet, 0)
@@ -194,7 +209,8 @@ class Receiver:
         (seq,) = _TAIL.unpack_from(packet, off + dev_len + SALT_LEN)
         header, ct = packet[:end], packet[end:]
 
-        master = self._keys.get(key_id)
+        with self._lock:
+            master = self._keys.get(key_id)
         if master is None:
             raise UnknownKey(f"key_id={key_id} tanımlı değil")
 

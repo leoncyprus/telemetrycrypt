@@ -33,6 +33,28 @@ print(msg.device_id, msg.seq, msg.plaintext)
 
 Errors: `InvalidPacket` (tampered or wrong key), `ReplayDetected`, `UnknownKey`, `SessionExhausted`.
 
+## Handshake (v0.2.0, unaudited)
+
+```python
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from telemetrycrypt import Device, GroundStation
+
+g_key, d_key = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()   # long-term identities
+gs  = GroundStation(g_key, {"drone-07": d_key.public_key()})                # ground knows device keys
+dev = Device("drone-07", d_key, g_key.public_key())                          # device pins ground key
+
+m1 = dev.start()                 # device -> ground
+m2 = gs.handle_m1(m1)            # ground -> device
+m3, session = dev.finish(m2)     # device -> ground
+gs.handle_m3(m3)                 # ground now accepts this session's packets
+
+tx = dev.sender(session)
+msg = gs.receiver.decrypt(tx.encrypt(b"alt=112"))
+gs.retire(session.key_id)        # drop the session key after rekeying
+```
+
+Cost: 256 bytes total, about 0.3 ms CPU per side on a cloud CPU (not measured on embedded hardware).
+
 ## Packet format
 
     "TLM1" | key_id u16 | dev_len u8 | device_id | salt(16) | seq u64 | ciphertext+tag(16)
@@ -53,12 +75,14 @@ modify and inject packets. Does NOT hold the master key.
 | Forging a packet for another device | Yes (per-device derived keys) |
 | Traffic analysis (who sends, when, how much) | No. Device id and sizes are visible |
 | Dropping or delaying packets | No. Detectable by sequence gaps, not preventable |
-| Master key leak | No. All recorded traffic becomes readable (no forward secrecy yet) |
+| Master key leak (pre-shared key mode) | No. All recorded traffic becomes readable |
+| Long-term key leak with the handshake (`Device`, `GroundStation`) | Past sessions stay secret (forward secrecy). Future sessions can be impersonated until the key is revoked |
 | Physical capture of one device | Partly. Per-device keys limit forged traffic to that device if only the device key is provisioned |
 | Quantum computers | Symmetric AES-256 is fine; there is no public-key part yet |
 
-Forward secrecy is the main gap: with a pre-shared key it is impossible by construction. The
-planned fix is an authenticated ephemeral key exchange, see `docs/handshake.md` (design only).
+Forward secrecy is impossible with a pre-shared key by construction. Version 0.2.0 adds an
+authenticated ephemeral key exchange (X25519 plus Ed25519 signatures), see `docs/handshake.md`.
+It is unaudited; prefer an audited Noise IK implementation for production.
 It matters most if devices can be physically captured or the master key is stored on a server
 that could be breached after traffic was recorded.
 

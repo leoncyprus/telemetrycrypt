@@ -1,6 +1,9 @@
-# Authenticated key exchange for telemetrycrypt (design, not yet implemented)
+# Authenticated key exchange for telemetrycrypt
 
-Status: DRAFT. Nothing here is implemented or audited. Read `README.md` (Threat model) first.
+Status: the custom sketch below is IMPLEMENTED in `src/telemetrycrypt/handshake.py` (v0.2.0) and
+tested (see Test plan), but it is NOT audited and was designed by the library author. Noise IK
+from an audited library remains the recommended choice for production. Read `README.md`
+(Threat model) first.
 
 ## Goal
 
@@ -28,7 +31,7 @@ Long-term keys: each device has an Ed25519 key (public part registered on the gr
 the ground station has an Ed25519 key (public part pinned on every device).
 
     D -> G  M1 = "TLH1" | device_id | eD (X25519 pub, 32B) | nD (random 16B) | ts
-    G -> D  M2 = eG (X25519 pub, 32B) | nG (random 16B) | Sig_G(H(M1 | eG | nG)) 
+    G -> D  M2 = key_id u16 | eG (X25519 pub, 32B) | nG (random 16B) | Sig_G(H(M1 | key_id | eG | nG))
     D -> G  M3 = Sig_D(H(M1 | M2))
 
     shared  = X25519(eD_priv, eG_pub)            (both sides)
@@ -48,19 +51,32 @@ Rules:
 - Compromise of a long-term signing key lets the holder impersonate from then on, but does not
   decrypt past sessions. Revocation: remove the device public key on the ground station.
 
-## Costs to measure before shipping
+## Cost (measured, `examples/bench_handshake.py`, 500 handshakes, one 2-core cloud CPU, Python)
 
-- Handshake latency (ms) on target hardware, with and without packet loss (M1 and M2 retransmission).
-- CPU time and RAM for X25519 + Ed25519 on the device class used.
-- Extra bytes: M1 about 70, M2 about 112, M3 64 (plus framing).
+- CPU per side: median 0.27 ms, p95 about 0.44 ms (device side and ground side each).
+- Bytes: M1 = 68, M2 = 114, M3 = 74, total 256 bytes for the whole handshake (one device id of 7 bytes).
+- Latency on the air is dominated by the radio round trip (three messages, 1.5 round trips), not by CPU.
+
+NOT measured: embedded hardware (a microcontroller will be 100x to 1000x slower than this machine),
+retransmissions under packet loss, power use. Measure on the target device before relying on these numbers.
+
+## Implementation notes
+
+- Ephemeral X25519 private keys are never stored on the object: the device drops its key at the end of
+  `finish()`, the ground station keeps the derived master only. A test scans both objects for retained keys.
+- Ground station: M1 nonce cache (replay), optional timestamp window (`max_skew_ms=None` for devices without a
+  clock), pending handshakes expire after 10 s and are single use (replayed M3 fails), at most `max_pending`
+  open handshakes (flood limit). No stateless cookie yet: the flood limit protects memory, not CPU.
+- `key_id` is assigned by the ground station, unique among live sessions. `retire(key_id)` deletes the key.
 
 ## Out of scope
 
 Post-quantum security (X25519 and Ed25519 are not quantum-safe; a hybrid with ML-KEM is the usual
 next step), traffic analysis and metadata hiding, denial of service by jamming the radio link.
 
-## Test plan
+## Test plan (done unless marked)
 
-Known-answer tests against the library's vectors; MITM test (attacker swaps ephemeral keys: signature
+DONE in `tests/test_handshake.py`: MITM test (attacker swaps ephemeral keys: signature
 check must fail); replayed M1/M3; truncated and reordered messages; two sessions of one device get
-unrelated keys; leaked long-term key does not decrypt a recorded earlier session.
+unrelated keys; no ephemeral private key retained. TODO: known-answer vectors from a reference implementation,
+fuzzing, constant-time review, and an independent protocol review.

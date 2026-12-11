@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "telemetrycrypt"
-version = "0.1.0"
+version = "0.2.0"
 description = "Authenticated encryption for telemetry packets: AES-256-GCM, HKDF per-device/session keys, replay protection, key rotation."
 readme = "README.md"
 requires-python = ">=3.9"

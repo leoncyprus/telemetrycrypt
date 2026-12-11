@@ -1,3 +1,4 @@
+from .handshake import Device, GroundStation, HandshakeError, Session
 from .core import (
     Decrypted,
     InvalidPacket,
@@ -11,6 +12,10 @@ from .core import (
 )
 
 __all__ = [
+    "Device",
+    "GroundStation",
+    "HandshakeError",
+    "Session",
     "Decrypted",
     "InvalidPacket",
     "Receiver",
@@ -21,4 +26,4 @@ __all__ = [
     "UnknownKey",
     "generate_master_key",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
