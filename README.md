@@ -19,6 +19,13 @@ Authenticated encryption for telemetry packets (IoT, drone, sensor, log streams)
 - Not audited: the handshake is my own design and has had no independent review. For real deployments use an audited Noise IK implementation.
 - Used in a simulated multi-drone mission with [fleetplan](https://github.com/leoncyprus/fleetplan) (see its `docs/architecture.md`); no hardware or radio testing.
 
+## Open work
+
+- Independent review of the handshake design, or replacement by an audited Noise IK implementation.
+- Measure packet and handshake cost on an embedded target (current numbers are from a cloud CPU).
+- Test over a real radio link with real packet loss and reordering.
+- Constant-time and side-channel review of the key handling on the target hardware.
+
 ## Install
 
     pip install .
