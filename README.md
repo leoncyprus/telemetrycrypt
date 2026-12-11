@@ -12,6 +12,13 @@ Authenticated encryption for telemetry packets (IoT, drone, sensor, log streams)
 - Key rotation through `key_id`
 - Thread-safe sender and receiver
 
+## Status
+
+- Works and is tested (42 tests, CI on Python 3.10/3.12/3.13): AES-256-GCM telemetry packets with HKDF key hierarchy, replay window, key rotation, and the v0.2.0 handshake (X25519 + Ed25519) including MITM, replay and forward-secrecy tests.
+- Measured: packet overhead 49 B, about 18 us per packet; handshake 256 B nominal, about 0.27 ms CPU per side (cloud CPU, not an embedded target).
+- Not audited: the handshake is my own design and has had no independent review. For real deployments use an audited Noise IK implementation.
+- Used in a simulated multi-drone mission with [fleetplan](https://github.com/leoncyprus/fleetplan) (see its `docs/architecture.md`); no hardware or radio testing.
+
 ## Install
 
     pip install .
