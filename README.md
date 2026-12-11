@@ -1,5 +1,7 @@
 # telemetrycrypt
 
+[![CI](https://github.com/leoncyprus/telemetrycrypt/actions/workflows/ci.yml/badge.svg)](https://github.com/leoncyprus/telemetrycrypt/actions/workflows/ci.yml)
+
 Authenticated encryption for telemetry packets (IoT, drone, sensor, log streams).
 
 - AES-256-GCM (via `cryptography`)
