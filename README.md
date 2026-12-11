@@ -12,6 +12,14 @@ Authenticated encryption for telemetry packets (IoT, drone, sensor, log streams)
 - Key rotation through `key_id`
 - Thread-safe sender and receiver
 
+## At a glance
+
+- Problem: drone and sensor telemetry is often sent in clear or with ad-hoc crypto. This library gives each packet authenticated encryption, replay protection and key rotation with a small, readable code base.
+- Cost: 49 bytes overhead and about 18 microseconds per packet on a cloud CPU. Handshake with forward secrecy: 256 bytes nominal.
+- Try it: `pip install .[test]` then `pytest` (42 tests). Used end to end in the [fleetplan](https://github.com/leoncyprus/fleetplan) mission demo, where a leaked fixed key exposes 100% of recorded packets and the handshake mode exposes none.
+- Honest limits: the handshake is my own unaudited design and nothing was tested on hardware or a real radio link. For real deployments use an audited Noise implementation.
+- Author: [leoncyprus](https://github.com/leoncyprus). Security review and bug reports are especially welcome.
+
 ## Status
 
 - Works and is tested (42 tests, CI on Python 3.10/3.12/3.13): AES-256-GCM telemetry packets with HKDF key hierarchy, replay window, key rotation, and the v0.2.0 handshake (X25519 + Ed25519) including MITM, replay and forward-secrecy tests.
