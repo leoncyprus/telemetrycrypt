@@ -37,6 +37,31 @@ Errors: `InvalidPacket` (tampered or wrong key), `ReplayDetected`, `UnknownKey`,
 
     "TLM1" | key_id u16 | dev_len u8 | device_id | salt(16) | seq u64 | ciphertext+tag(16)
 
+## Threat model
+
+Protected assets: confidentiality and integrity of telemetry packets between devices (drones,
+sensors) and a ground station or server.
+
+Attacker (assumed): controls the radio or network link. Can read, drop, delay, reorder, replay,
+modify and inject packets. Does NOT hold the master key.
+
+| Threat | Covered? |
+|---|---|
+| Eavesdropping on packet contents | Yes (AES-256-GCM) |
+| Modifying a packet, its device id, key id, salt or sequence number | Yes (all authenticated) |
+| Replaying a captured packet | Yes (64-packet sliding window, per session) |
+| Forging a packet for another device | Yes (per-device derived keys) |
+| Traffic analysis (who sends, when, how much) | No. Device id and sizes are visible |
+| Dropping or delaying packets | No. Detectable by sequence gaps, not preventable |
+| Master key leak | No. All recorded traffic becomes readable (no forward secrecy yet) |
+| Physical capture of one device | Partly. Per-device keys limit forged traffic to that device if only the device key is provisioned |
+| Quantum computers | Symmetric AES-256 is fine; there is no public-key part yet |
+
+Forward secrecy is the main gap: with a pre-shared key it is impossible by construction. The
+planned fix is an authenticated ephemeral key exchange, see `docs/handshake.md` (design only).
+It matters most if devices can be physically captured or the master key is stored on a server
+that could be breached after traffic was recorded.
+
 ## Limits and notes
 
 - Create a new `Sender` after every device restart; the counter does not need to be persisted.
